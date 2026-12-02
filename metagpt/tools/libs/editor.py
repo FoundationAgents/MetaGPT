@@ -1072,7 +1072,6 @@ class Editor(BaseModel):
             file_name: str: The name of the file to find.
             dir_path: str: The path to the directory to search.
         """
-        file_name = self._try_fix_path(file_name)
         dir_path = self._try_fix_path(dir_path)
         if not dir_path.is_dir():
             raise FileNotFoundError(f"Directory {dir_path} not found")

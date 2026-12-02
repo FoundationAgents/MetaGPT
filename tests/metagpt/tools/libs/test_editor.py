@@ -686,9 +686,32 @@ def test_find_file(tmp_path):
 
     result = editor.find_file(file_name, str(dir_path))
 
-    assert "file1.txt" in result
+    assert f'[Found 1 matches for "{file_name}" in {dir_path}]' in result
+    assert str(dir_path / "file1.txt") in result
     assert "file2.txt" not in result
     assert "file3.txt" not in result
+
+
+def test_find_file_nested_partial_and_missing(tmp_path):
+    editor = Editor()
+    dir_path = tmp_path / "test_dir"
+    dir_path.mkdir()
+
+    (dir_path / "file1.txt").write_text("Content of file 1.")
+    sub_dir = dir_path / "sub_dir"
+    sub_dir.mkdir()
+    (sub_dir / "nested_target.py").write_text("print(1)")
+
+    nested_result = editor.find_file("nested_target.py", str(dir_path))
+    assert f'[Found 1 matches for "nested_target.py" in {dir_path}]' in nested_result
+    assert str(sub_dir / "nested_target.py") in nested_result
+
+    partial_result = editor.find_file("file", str(dir_path))
+    assert f'[Found 1 matches for "file" in {dir_path}]' in partial_result
+    assert str(dir_path / "file1.txt") in partial_result
+
+    missing_result = editor.find_file("missing.py", str(dir_path))
+    assert missing_result == f'[No matches found for "missing.py" in {dir_path}]'
 
 
 # Test data for _append_impl method
