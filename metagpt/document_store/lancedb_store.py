@@ -28,15 +28,12 @@ class LanceStore:
         if self.table is None:
             raise Exception("Table not created yet, please add data first.")
 
-        results = (
-            self.table.search(query)
-            .limit(n_results)
-            .select(kwargs.get("select"))
-            .where(kwargs.get("where"))
-            .metric(metric)
-            .nprobes(nprobes)
-            .to_df()
-        )
+        q = self.table.search(query).limit(n_results)
+        if kwargs.get("select") is not None:
+            q = q.select(kwargs["select"])
+        if kwargs.get("where") is not None:
+            q = q.where(kwargs["where"])
+        results = q.metric(metric).nprobes(nprobes).to_df()
         return results
 
     def persist(self):
