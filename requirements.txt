@@ -9,7 +9,7 @@ fire==0.4.0
 typer==0.9.0
 # godot==0.1.1
 # google_api_python_client==2.93.0  # Used by search_engine.py
-lancedb==0.40.0
+lancedb==0.27.1  # 0.4.0 was never published; 0.27.1 is the newest release supporting Python 3.9 (setup.py: >=3.9,<3.12; 0.29+ needs >=3.10)
 pyarrow>=16,<20  # lancedb needs >=16; newer wheels (26.x) require NumPy 2 at runtime, conflicting with numpy~=1.26.4
 loguru==0.6.0
 meilisearch==0.21.0
