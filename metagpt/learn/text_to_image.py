@@ -13,23 +13,29 @@ from metagpt.config2 import Config
 from metagpt.const import BASE64_FORMAT
 from metagpt.llm import LLM
 from metagpt.tools.metagpt_text_to_image import oas3_metagpt_text_to_image
+from metagpt.tools.minimax_text_to_image import minimax_text_to_image
 from metagpt.tools.openai_text_to_image import oas3_openai_text_to_image
 from metagpt.utils.s3 import S3
 
 
-async def text_to_image(text, size_type: str = "512x512", config: Optional[Config] = None):
+async def text_to_image(text, size_type: Optional[str] = None, config: Optional[Config] = None):
     """Text to image
 
     :param text: The text used for image conversion.
-    :param size_type: If using OPENAI, the available size options are ['256x256', '512x512', '1024x1024'], while for MetaGPT, the options are ['512x512', '512x768'].
+    :param size_type: Image dimensions. Omit to use the configured service default.
     :param config: Config
     :return: The image data is returned in Base64 encoding.
     """
     config = config if config else Config.default()
     image_declaration = "data:image/png;base64,"
 
+    if size_type is None:
+        size_type = "auto" if config.minimax_image else "512x512"
+
     model_url = config.metagpt_tti_url
-    if model_url:
+    if config.minimax_image:
+        binary_data = await minimax_text_to_image(text, size_type, config.minimax_image)
+    elif model_url:
         binary_data = await oas3_metagpt_text_to_image(text, size_type, model_url)
     elif config.get_openai_llm():
         llm = LLM(llm_config=config.get_openai_llm())

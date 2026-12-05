@@ -103,6 +103,9 @@ entities:
             OPENAI_API_KEY:
               type: string
               description: "OpenAI API key, For more details, checkout: `https://platform.openai.com/account/api-keys`"
+            minimax_image:
+              type: object
+              description: "MiniMax image configuration with api_key and optional region (global or cn) and model."
             metagpt_tti_url:
               type: string
               description: "Model url."
@@ -110,20 +113,20 @@ entities:
             oneOf:
               - OPENAI_API_KEY
               - metagpt_tti_url
+              - minimax_image
         parameters:
           text:
             description: 'The text used for image conversion.'
             type: string
             required: true
           size_type:
-            description: size type
+            description: Optional image dimensions. Omit to use the configured service default.
             type: string
-            default: "512x512"
         examples:
           - ask: 'Draw a girl'
-            answer: 'text_to_image(text="Draw a girl", size_type="512x512")'
+            answer: 'text_to_image(text="Draw a girl")'
           - ask: 'Draw an apple'
-            answer: 'text_to_image(text="Draw an apple", size_type="512x512")'
+            answer: 'text_to_image(text="Draw an apple")'
         returns:
           type: string
           format: base64
