@@ -106,6 +106,12 @@ iflytek_api_secret: "YOUR_API_SECRET"
 
 metagpt_tti_url: "YOUR_MODEL_URL"
 
+# Enable MiniMax image generation by setting the API key.
+# minimax_image:
+#   api_key: "YOUR_API_KEY"
+#   region: "global"  # Use "cn" for the China endpoint.
+#   model: "MiniMax-H3-Image"  # Also accepts "MiniMax-H3-Image-Highspeed".
+
 omniparse:
     api_key: "YOUR_API_KEY"
     base_url: "YOUR_BASE_URL"

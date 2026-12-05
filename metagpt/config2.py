@@ -16,6 +16,7 @@ from metagpt.configs.embedding_config import EmbeddingConfig
 from metagpt.configs.exp_pool_config import ExperiencePoolConfig
 from metagpt.configs.llm_config import LLMConfig, LLMType
 from metagpt.configs.mermaid_config import MermaidConfig
+from metagpt.configs.minimax_image_config import MiniMaxImageConfig
 from metagpt.configs.omniparse_config import OmniParseConfig
 from metagpt.configs.redis_config import RedisConfig
 from metagpt.configs.role_custom_config import RoleCustomConfig
@@ -66,6 +67,7 @@ class Config(CLIParams, YamlModel):
     enable_search: bool = False
     browser: BrowserConfig = BrowserConfig()
     mermaid: MermaidConfig = MermaidConfig()
+    minimax_image: Optional[MiniMaxImageConfig] = None
 
     # Storage Parameters
     s3: Optional[S3Config] = None
