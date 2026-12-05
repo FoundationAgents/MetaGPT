@@ -1,10 +1,12 @@
-aiohttp==3.8.6
+aiohttp==3.8.6; python_version < '3.12'
+aiohttp>=3.9.0; python_version >= '3.12'  # 3.8.x has no cp312 wheel and fails to build
 #azure_storage==0.37.0
 channels==4.0.0
 # Django==4.1.5
 # docx==0.2.4
 #faiss==1.5.3
-faiss_cpu==1.7.4
+faiss_cpu==1.7.4; python_version < '3.12'
+faiss_cpu>=1.8.0; python_version >= '3.12'  # 1.7.4 has no cp312 wheel; 1.8.0 is the first that does
 fire==0.4.0
 typer==0.9.0
 # godot==0.1.1
