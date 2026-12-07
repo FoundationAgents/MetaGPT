@@ -1,0 +1,7 @@
+llm:
+  # Visit https://inference.net/ to create an API key
+  # Live model catalog: https://inference.net/models.json
+  api_type: "openai"
+  base_url: "https://api.inference.net/v1"
+  api_key: "YOUR_API_KEY"
+  model: "moonshotai/kimi-k3.1-pro"  # moonshotai/kimi-k3.1-pro, deepseek-v4.1-flash, glm-5.3, kimi-k3.1-pro-cyber
