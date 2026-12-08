@@ -1,4 +1,5 @@
 import ast
+import asyncio
 from contextlib import asynccontextmanager
 
 import aiohttp.web
@@ -180,3 +181,34 @@ async def test_llm_stream_reporter(data, file_path, meta, block, report_cls, htt
             raise ValueError
     assert "".join(chunks[:-1]) == data
     assert names == {"meta", "path", "content", END_MARKER_NAME}
+
+
+@pytest.mark.asyncio
+async def test_llm_stream_reporter_cancels_stream_task_on_cancellation():
+    entered = asyncio.Event()
+    reporter = DocsReporter(callback_url="", enable_llm_stream=True)
+    stream_task = None
+
+    async def run_with_reporter():
+        nonlocal stream_task
+        async with reporter:
+            stream_task = reporter._llm_task
+            entered.set()
+            await asyncio.Future()
+
+    outer_task = asyncio.create_task(run_with_reporter())
+    await entered.wait()
+    assert stream_task is not None
+    assert not stream_task.done()
+
+    outer_task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await outer_task
+
+    assert stream_task.done()
+    assert stream_task.cancelled()
+    assert reporter._llm_task is None
+    leaked = [
+        t for t in asyncio.all_tasks() if t is not asyncio.current_task() and "_llm_stream_report" in repr(t.get_coro())
+    ]
+    assert leaked == []
