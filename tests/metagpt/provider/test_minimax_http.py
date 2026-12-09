@@ -12,7 +12,7 @@ from metagpt.provider.minimax_api import MiniMaxLLM
 from metagpt.utils.token_counter import TOKEN_COSTS, TOKEN_MAX
 
 
-@pytest.mark.parametrize("model", [None, "MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M2.7", "custom-model"])
+@pytest.mark.parametrize("model", [None, "MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3", "MiniMax-M2.7", "custom-model"])
 @pytest.mark.parametrize("base_url", [None, "https://api.minimaxi.com/v1", "https://custom.invalid/v1"])
 @pytest.mark.asyncio
 async def test_minimax_http_defaults_and_saved_config(monkeypatch, model, base_url):
