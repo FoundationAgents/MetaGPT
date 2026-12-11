@@ -63,3 +63,35 @@ async def test_run(context):
     for ctx, result in inputs:
         rsp = await RunCode(i_context=ctx, context=context).run()
         assert result in rsp.summary
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(__import__("os").name != "posix", reason="process groups are POSIX-only")
+async def test_run_script_timeout_kills_descendants(context, tmp_path):
+    import os
+    import sys
+    import time
+
+    pid_file = tmp_path / "child.pid"
+    script = (
+        "import subprocess, sys, time; "
+        "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)']); "
+        f"open({str(pid_file)!r}, 'w').write(str(p.pid)); "
+        "time.sleep(30)"
+    )
+    start = time.monotonic()
+    await RunCode(context=context).run_script(
+        str(tmp_path), command=[sys.executable, "-c", script], timeout=2
+    )
+    # Must not block on the descendant inheriting stdout/stderr
+    assert time.monotonic() - start < 10
+
+    child_pid = int(pid_file.read_text())
+    for _ in range(50):
+        try:
+            os.kill(child_pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        raise AssertionError(f"descendant process {child_pid} still alive after timeout")

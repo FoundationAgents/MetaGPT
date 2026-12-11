@@ -15,6 +15,8 @@
             5. Merged the `Config` class of send18:dev branch to take over the set/get operations of the Environment
             class.
 """
+import os
+import signal
 import subprocess
 from pathlib import Path
 from typing import Tuple
@@ -89,7 +91,7 @@ class RunCode(Action):
             return "", str(e)
         return namespace.get("result", ""), ""
 
-    async def run_script(self, working_directory, additional_python_paths=[], command=[]) -> Tuple[str, str]:
+    async def run_script(self, working_directory, additional_python_paths=[], command=[], timeout=10) -> Tuple[str, str]:
         working_directory = str(working_directory)
         additional_python_paths = [str(path) for path in additional_python_paths]
 
@@ -103,17 +105,33 @@ class RunCode(Action):
         RunCode._install_dependencies(working_directory=working_directory, env=env)
 
         # Start the subprocess
+        # Run in a dedicated session/process group on POSIX so that a timeout can
+        # kill the whole process tree, not just the direct child.
         process = subprocess.Popen(
-            command, cwd=working_directory, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env
+            command,
+            cwd=working_directory,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+            start_new_session=(os.name == "posix"),
         )
         logger.info(" ".join(command))
 
         try:
             # Wait for the process to complete, with a timeout
-            stdout, stderr = process.communicate(timeout=10)
+            stdout, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             logger.info("The command did not complete within the given timeout.")
-            process.kill()  # Kill the process if it times out
+            if os.name == "posix":
+                # Kill the whole process group: killing only the direct child
+                # leaves descendants running, and any descendant that inherited
+                # stdout/stderr would block the communicate() below until it exits.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    process.kill()
+            else:
+                process.kill()
             stdout, stderr = process.communicate()
         return stdout.decode("utf-8"), stderr.decode("utf-8")
 
