@@ -125,7 +125,16 @@ async def _install_browsers(*browsers, **kwargs) -> None:
             **kwargs,
         )
 
-        await asyncio.gather(_log_stream(process.stdout, logger.info), _log_stream(process.stderr, logger.warning))
+        try:
+            await asyncio.gather(
+                _log_stream(process.stdout, logger.info), _log_stream(process.stderr, logger.warning)
+            )
+        except asyncio.CancelledError:
+            # Kill the install child before releasing the lock, otherwise a
+            # later call spawns a second `playwright install` alongside it.
+            process.kill()
+            await process.wait()
+            raise
 
         if await process.wait() == 0:
             logger.info("Install browser for playwright successfully.")
