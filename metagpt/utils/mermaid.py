@@ -84,7 +84,13 @@ async def mermaid_to_file(
                 " ".join(commands), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
             )
 
-            stdout, stderr = await process.communicate()
+            try:
+                stdout, stderr = await process.communicate()
+            except asyncio.CancelledError:
+                # Do not leave the mmdc child (and its pipes) running.
+                process.kill()
+                await process.wait()
+                raise
             if stdout:
                 logger.info(stdout.decode())
             if stderr:
