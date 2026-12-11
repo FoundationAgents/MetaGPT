@@ -167,9 +167,16 @@ class ResourceReporter(BaseModel):
 
     async def __aexit__(self, exc_type, exc_value, exc_tb):
         """Exit the asynchronous streaming callback context."""
-        if self.enable_llm_stream and exc_type != asyncio.CancelledError:
-            await get_llm_stream_queue().put(None)
-            await self._llm_task
+        if self.enable_llm_stream and self._llm_task is not None:
+            if exc_type is not None and issubclass(exc_type, asyncio.CancelledError):
+                self._llm_task.cancel()
+                try:
+                    await self._llm_task
+                except asyncio.CancelledError:
+                    pass
+            else:
+                await get_llm_stream_queue().put(None)
+                await self._llm_task
             self._llm_task = None
         await self.async_report(None, END_MARKER_NAME)
 
