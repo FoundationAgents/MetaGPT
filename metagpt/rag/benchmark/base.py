@@ -116,7 +116,7 @@ class RAGBenchmark:
 
         for i, node in enumerate(nodes, start=1):
             for doc in reference_docs:
-                if text in doc:
+                if node.text in doc:
                     mrr_sum += 1.0 / i
                     return mrr_sum
 
