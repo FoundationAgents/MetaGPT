@@ -111,10 +111,10 @@ def repair_json_format(output: str) -> str:
     """
     output = output.strip()
 
-    if output.startswith("[{"):
+    if output.startswith("[{") and not output.endswith("]"):
         output = output[1:]
         logger.info(f"repair_json_format: {'[{'}")
-    elif output.endswith("}]"):
+    elif output.endswith("}]") and not output.startswith("["):
         output = output[:-1]
         logger.info(f"repair_json_format: {'}]'}")
     elif output.startswith("{") and output.endswith("]"):
