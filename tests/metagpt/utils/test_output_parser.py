@@ -18,6 +18,21 @@ def test_parse_blocks():
     assert OutputParser.parse_blocks(test_text) == expected_result
 
 
+def test_parse_blocks_title_only():
+    # A trailing bare heading (truncated output) maps to empty content
+    # instead of crashing the whole parse.
+    assert OutputParser.parse_blocks("## block1\nThis is block 1.\n## block2") == {
+        "block1": "This is block 1.",
+        "block2": "",
+    }
+    # A document that is only a heading.
+    assert OutputParser.parse_blocks("## block1") == {"block1": ""}
+    # Title-only heading with the trailing colon the parser strips.
+    assert OutputParser.parse_blocks("## block1:") == {"block1": ""}
+    # Empty title (block starts with a newline) must not crash either.
+    assert OutputParser.parse_blocks("## \norphan content") == {"": "orphan content"}
+
+
 def test_parse_code():
     test_text = "```python\nprint('Hello, world!')```"
     expected_result = "print('Hello, world!')"
