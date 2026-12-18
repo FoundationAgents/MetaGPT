@@ -115,3 +115,15 @@ def test_parse_triple_single_quote():
 
     parsed_data = decoder.decode(input_data)
     assert parsed_data["a"] == "b"
+
+
+@pytest.mark.parametrize("strict", [True, False])
+def test_parse_escaped_apostrophe_in_single_quoted_strings(strict):
+    decoder = CustomDecoder(strict=strict)
+
+    assert decoder.decode(r"{'text': 'It\'s ready'}") == {"text": "It's ready"}
+    assert decoder.decode(r"{'it\'s': 'value'}") == {"it's": "value"}
+    assert decoder.decode("{'text': '''It\\'s ready'''}") == {"text": "It's ready"}
+
+    with pytest.raises(ValueError):
+        decoder.decode(r'{"text": "It\'s ready"}')
