@@ -196,9 +196,7 @@ class CatCross(MLProcess):
         return new_col, comb_map
 
     def fit(self, df: pd.DataFrame):
-        for col in self.cols:
-            if df[col].nunique() > self.max_cat_num:
-                self.cols.remove(col)
+        self.cols = [col for col in self.cols if df[col].nunique() <= self.max_cat_num]
         self.combs = list(itertools.combinations(self.cols, 2))
         res = Parallel(n_jobs=4, require="sharedmem")(delayed(self._cross_two)(comb, df) for comb in self.combs)
         self.combs_map = dict(res)
