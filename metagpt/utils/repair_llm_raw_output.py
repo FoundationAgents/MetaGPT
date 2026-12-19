@@ -3,6 +3,7 @@
 # @Desc   : repair llm raw output with particular conditions
 
 import copy
+import json
 from enum import Enum
 from typing import Callable, Optional, Union
 
@@ -110,6 +111,12 @@ def repair_json_format(output: str) -> str:
     fix extra `[` or `}` in the end
     """
     output = output.strip()
+
+    try:
+        json.loads(output)
+        return output
+    except json.JSONDecodeError:
+        pass
 
     if output.startswith("[{"):
         output = output[1:]
