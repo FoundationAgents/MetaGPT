@@ -49,6 +49,9 @@ def generate_prompt_chunk(
 
     Yields:
         The chunk of text.
+
+    Raises:
+        ValueError: If a single character exceeds the remaining token budget.
     """
     paragraphs = text.splitlines(keepends=True)
     current_token = 0
@@ -65,6 +68,8 @@ def generate_prompt_chunk(
             current_lines.append(paragraph)
             current_token += token
         elif token > max_token:
+            if len(paragraph) == 1:
+                raise ValueError("Remaining token budget cannot fit a single character")
             paragraphs = split_paragraph(paragraph) + paragraphs
             continue
         else:
