@@ -25,7 +25,14 @@ from __future__ import annotations
 from enum import Enum
 from typing import Iterable, Optional, Set, Type, Union
 
-from pydantic import BaseModel, ConfigDict, Field, SerializeAsAny, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    SerializeAsAny,
+    model_validator,
+)
 
 from metagpt.actions import Action, ActionOutput
 from metagpt.actions.action_node import ActionNode
@@ -150,6 +157,8 @@ class Role(BaseRole, SerializationMixin, ContextMixin, BaseModel):
     rc: RoleContext = Field(default_factory=RoleContext)
     addresses: set[str] = set()
     planner: Planner = Field(default_factory=Planner)
+
+    _run_in_progress: bool = PrivateAttr(default=False)
 
     # builtin variables
     recovered: bool = False  # to tag if a recovered role
@@ -526,9 +535,25 @@ class Role(BaseRole, SerializationMixin, ContextMixin, BaseModel):
         """A wrapper to return the most recent k memories of this role, return all when k=0"""
         return self.rc.memory.get(k=k)
 
-    @role_raise_decorator
     async def run(self, with_message=None) -> Message | None:
-        """Observe, and think and act based on the results of the observation"""
+        """Observe and react to a message.
+
+        Raises:
+            RuntimeError: Another run on this role is still in progress. Wait for
+                it to finish before retrying. The new message is not queued.
+        """
+        # Reject before recovery can delete the active turn's latest_observed_msg.
+        if self._run_in_progress:
+            raise RuntimeError("This role is already running. Wait for it to finish before calling run() again.")
+
+        self._run_in_progress = True
+        try:
+            return await self._run_once(with_message)
+        finally:
+            self._run_in_progress = False
+
+    @role_raise_decorator
+    async def _run_once(self, with_message) -> Message | None:
         if with_message:
             msg = None
             if isinstance(with_message, str):
