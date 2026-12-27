@@ -75,17 +75,24 @@ class Planner(BaseModel):
         return self.plan.current_task_id
 
     async def update_plan(self, goal: str = "", max_tasks: int = 3, max_retries: int = 3):
+        # Keep this call's plan in a local variable. Overlapping update_plan
+        # calls on one Planner replace self.plan, so applying the model's
+        # response to self.plan after the await could write this call's tasks
+        # into a later call's plan, leaving its goal with the wrong tasks.
         if goal:
-            self.plan = Plan(goal=goal)
+            plan = Plan(goal=goal)
+            self.plan = plan
+        else:
+            plan = self.plan
 
         plan_confirmed = False
         while not plan_confirmed:
-            context = self.get_useful_memories()
+            context = self.get_useful_memories(plan=plan)
             rsp = await WritePlan().run(context, max_tasks=max_tasks)
             self.working_memory.add(Message(content=rsp, role="assistant", cause_by=WritePlan))
 
             # precheck plan before asking reviews
-            is_plan_valid, error = precheck_update_plan_from_rsp(rsp, self.plan)
+            is_plan_valid, error = precheck_update_plan_from_rsp(rsp, plan)
             if not is_plan_valid and max_retries > 0:
                 error_msg = f"The generated plan is not valid with error: {error}, try regenerating, remember to generate either the whole plan or the single changed task only"
                 logger.warning(error_msg)
@@ -93,9 +100,9 @@ class Planner(BaseModel):
                 max_retries -= 1
                 continue
 
-            _, plan_confirmed = await self.ask_review(trigger=ReviewConst.TASK_REVIEW_TRIGGER)
+            _, plan_confirmed = await self.ask_review(trigger=ReviewConst.TASK_REVIEW_TRIGGER, plan=plan)
 
-        update_plan_from_rsp(rsp=rsp, current_plan=self.plan)
+        update_plan_from_rsp(rsp=rsp, current_plan=plan)
 
         self.working_memory.clear()
 
@@ -122,6 +129,7 @@ class Planner(BaseModel):
         auto_run: bool = None,
         trigger: str = ReviewConst.TASK_REVIEW_TRIGGER,
         review_context_len: int = 5,
+        plan: Plan = None,
     ):
         """
         Ask to review the task result, reviewer needs to provide confirmation or request change.
@@ -130,9 +138,9 @@ class Planner(BaseModel):
         """
         auto_run = auto_run if auto_run is not None else self.auto_run
         if not auto_run:
-            context = self.get_useful_memories()
+            context = self.get_useful_memories(plan=plan)
             review, confirmed = await AskReview().run(
-                context=context[-review_context_len:], plan=self.plan, trigger=trigger
+                context=context[-review_context_len:], plan=plan or self.plan, trigger=trigger
             )
             if not confirmed:
                 self.working_memory.add(Message(content=review, role="user", cause_by=AskReview))
@@ -152,13 +160,14 @@ class Planner(BaseModel):
             self.working_memory.add(Message(content=review, role="user", cause_by=AskReview))
             await self.update_plan()
 
-    def get_useful_memories(self, task_exclude_field=None) -> list[Message]:
+    def get_useful_memories(self, task_exclude_field=None, plan: Plan = None) -> list[Message]:
         """find useful memories only to reduce context length and improve performance"""
-        user_requirement = self.plan.goal
-        context = self.plan.context
-        tasks = [task.dict(exclude=task_exclude_field) for task in self.plan.tasks]
+        plan = plan or self.plan
+        user_requirement = plan.goal
+        context = plan.context
+        tasks = [task.dict(exclude=task_exclude_field) for task in plan.tasks]
         tasks = json.dumps(tasks, indent=4, ensure_ascii=False)
-        current_task = self.plan.current_task.json() if self.plan.current_task else {}
+        current_task = plan.current_task.json() if plan.current_task else {}
         context = STRUCTURAL_CONTEXT.format(
             user_requirement=user_requirement, context=context, tasks=tasks, current_task=current_task
         )
