@@ -113,8 +113,9 @@ def repair_json_format(output: str) -> str:
     output = output.strip()
 
     try:
-        json.loads(output)
-        return output
+        parsed = json.loads(output)
+        if isinstance(parsed, (dict, list)):
+            return output
     except json.JSONDecodeError:
         pass
 
